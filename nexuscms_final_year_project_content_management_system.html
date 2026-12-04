@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusCMS — Enterprise Content Management System (FYP)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars & rich text editor polish */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    #editor-content:empty:before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    #editor-content h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    #editor-content h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-top: 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+    #editor-content ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+    #editor-content ol {
+      list-style-type: decimal;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+    #editor-content pre {
+      background-color: #1e293b;
+      color: #f8fafc;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      font-family: monospace;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+    }
+    #editor-content blockquote {
+      border-left: 4px solid #6366f1;
+      padding-left: 1rem;
+      font-style: italic;
+      color: #64748b;
+      margin: 0.75rem 0;
+    }
+    #editor-content a {
+      color: #4f46e5;
+      text-decoration: underline;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation / Input Modal (Replaces native alert/confirm/prompt) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-start gap-4">
+        <div id="modal-icon-wrapper" class="w-11 h-11 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+          <i id="modal-icon" class="fa-solid fa-circle-info text-lg"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+          <p id="modal-message" class="text-sm text-slate-600 dark:text-slate-400 mt-1">Are you sure you want to proceed?</p>
+          <div id="modal-input-container" class="mt-4 hidden">
+            <input type="text" id="modal-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Enter value..." />
+          </div>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       ADMIN DASHBOARD VIEW
+  ====================================================================== -->
+  <div id="admin-shell" class="min-h-screen flex flex-col lg:flex-row">
+    
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+      <!-- Brand Header -->
+      <div class="h-16 px-6 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <div>
+            <span id="sidebar-site-name" class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">NexusCMS</span>
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">FYP Edition v2.4</span>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-1.5" id="sidebar-nav">
+        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Core Management</p>
+        
+        <button data-view="dashboard" onclick="navigateTo('dashboard')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+          <span>Dashboard Overview</span>
+        </button>
+
+        <button data-view="posts" onclick="navigateTo('posts')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid fa-file-lines w-5 text-center"></i>
+            <span>All Posts & Pages</span>
+          </span>
+          <span id="nav-post-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-view="editor" onclick="openNewPostEditor()" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-pen-to-square w-5 text-center"></i>
+          <span>Create / Edit Post</span>
+        </button>
+
+        <button data-view="taxonomy" onclick="navigateTo('taxonomy')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-tags w-5 text-center"></i>
+          <span>Categories & Tags</span>
+        </button>
+
+        <button data-view="media" onclick="navigateTo('media')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-photo-film w-5 text-center"></i>
+          <span>Media Library</span>
+        </button>
+
+        <p class="px-3 pt-4 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Administration</p>
+
+        <button data-view="users" onclick="navigateTo('users')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-users-gear w-5 text-center"></i>
+          <span>Users & Roles</span>
+        </button>
+
+        <button data-view="settings" onclick="navigateTo('settings')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-sliders w-5 text-center"></i>
+          <span>System Settings</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Quick Action -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <button onclick="switchToPublicSite()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 dark:hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          <span>Live Site Preview</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 id="topbar-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Dashboard Overview</h1>
+            <p id="topbar-subtitle" class="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Real-time content telemetry & repository metrics</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Reset Demo Data Button -->
+          <button onclick="confirmResetDemoData()" title="Restore default FYP demonstration dataset" class="flex items-center gap-2 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold transition">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span class="hidden md:inline">Reset Demo Data</span>
+          </button>
+
+          <!-- Dark Mode Toggle -->
+          <button onclick="toggleDarkMode()" title="Toggle Theme" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i id="theme-icon" class="fa-solid fa-moon"></i>
+          </button>
+
+          <!-- New Post Quick Button -->
+          <button onclick="openNewPostEditor()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i class="fa-solid fa-plus"></i>
+            <span class="hidden sm:inline">New Post</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Content Views Container -->
+      <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- ===============================================================
+             VIEW 1: DASHBOARD OVERVIEW
+        ================================================================ -->
+        <section id="view-dashboard" class="view-section space-y-6 fade-in">
+          <!-- KPI Stat Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Content</span>
+                <div class="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                  <i class="fa-solid fa-newspaper"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="stat-total-posts" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-arrow-up"></i> Active DB</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Persisted in browser localStorage</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Published Live</span>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i class="fa-solid fa-globe"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="stat-published-posts" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                <span id="stat-draft-badge" class="text-xs font-medium text-slate-500">0 drafts</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Visible on Public Blog Front-End</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Cumulative Views</span>
+                <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                  <i class="fa-solid fa-eye"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="stat-total-views" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">+18.4%</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Increments when reading live posts</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Avg. SEO Score</span>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <i class="fa-solid fa-magnifying-glass-chart"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="stat-seo-score" class="text-3xl font-extrabold text-slate-900 dark:text-white">92%</span>
+                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Optimal</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Based on meta title, slug & length</p>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Interactive Traffic & Engagement Bar Chart -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Content Engagement & Traffic Analytics</h2>
+                  <p class="text-xs text-slate-500">7-day pageviews and reader interaction breakdown</p>
+                </div>
+                <select id="chart-range-select" onchange="renderTrafficChart()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium">
+                  <option value="week">Last 7 Days</option>
+                  <option value="month">Last 30 Days</option>
+                </select>
+              </div>
+              <div id="traffic-chart-container" class="h-60 flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-2 px-2 border-b border-slate-200 dark:border-slate-800">
+                <!-- Rendered dynamically via JS -->
+              </div>
+              <div id="traffic-chart-labels" class="flex justify-between text-[11px] font-medium text-slate-400 pt-2 px-2">
+                <!-- Rendered dynamically via JS -->
+              </div>
+            </div>
+
+            <!-- Category Distribution Breakdown -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Content by Category</h2>
+                <p class="text-xs text-slate-500 mb-5">Repository distribution across topics</p>
+                <div id="category-breakdown-list" class="space-y-4">
+                  <!-- Rendered dynamically via JS -->
+                </div>
+              </div>
+              <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Storage Engine:</span>
+                <span class="font-mono font-semibold text-brand-600 dark:text-brand-400">localStorage JSON</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Content Table -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Recently Modified Content</h2>
+                <p class="text-xs text-slate-500">Quick actions for latest articles and pages</p>
+              </div>
+              <button onclick="navigateTo('posts')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">View All &rarr;</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-3 px-6">Title</th>
+                    <th class="py-3 px-4">Category</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Views</th>
+                    <th class="py-3 px-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-table" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 2: ALL POSTS & PAGES (CRUD LIST)
+        ================================================================ -->
+        <section id="view-posts" class="view-section hidden space-y-6 fade-in">
+          <!-- Filter & Search Toolbar -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row gap-4 justify-between">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input type="text" id="posts-search-input" oninput="renderPostsTable()" placeholder="Search by title, slug, author, or tag..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div class="flex flex-wrap sm:flex-nowrap gap-3">
+              <select id="posts-category-filter" onchange="renderPostsTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="ALL">All Categories</option>
+              </select>
+              <select id="posts-status-filter" onchange="renderPostsTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="ALL">All Statuses</option>
+                <option value="Published">Published</option>
+                <option value="Draft">Draft</option>
+                <option value="Scheduled">Scheduled</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Posts Data Table -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-3.5 px-6">Article / Page</th>
+                    <th class="py-3.5 px-4">Author</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-6 text-right">Manage</th>
+                  </tr>
+                </thead>
+                <tbody id="all-posts-table" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+            <div id="posts-empty-state" class="hidden py-14 px-6 text-center">
+              <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-folder-open"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">No matching content found</h3>
+              <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Try clearing your search filters or create a brand-new post using the rich-text editor.</p>
+              <button onclick="openNewPostEditor()" class="mt-4 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition">Create First Post</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 3: CREATE / EDIT POST (RICH EDITOR + LIVE SEO PREVIEW)
+        ================================================================ -->
+        <section id="view-editor" class="view-section hidden fade-in">
+          <form id="post-editor-form" onsubmit="handleSavePost(event)" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <input type="hidden" id="edit-post-id" value="" />
+
+            <!-- Left Column: Title, Slug, Rich Text Editor, SEO Preview -->
+            <div class="lg:col-span-2 space-y-6">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Post Title *</label>
+                  <input type="text" id="post-title" required oninput="handleTitleChange()" placeholder="e.g., Designing Distributed Microservices Architecture in 2026" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+
+                <!-- Live Permalink / Slug Generator -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/70">
+                  <span class="text-xs font-semibold text-slate-400 shrink-0"><i class="fa-solid fa-link mr-1"></i> Permalink:</span>
+                  <div class="flex items-center flex-1 text-xs font-mono text-slate-600 dark:text-slate-300 overflow-hidden">
+                    <span class="text-slate-400 shrink-0">https://nexuscms.edu/blog/</span>
+                    <input type="text" id="post-slug" required oninput="updateSeoPreview()" class="bg-transparent border-b border-dashed border-slate-400 focus:border-brand-500 focus:outline-none text-brand-600 dark:text-brand-400 font-semibold flex-1 min-w-0 px-1" />
+                  </div>
+                </div>
+
+                <!-- Rich Text Editor Toolbar -->
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Content Body *</label>
+                  <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+                    <!-- Toolbar Buttons -->
+                    <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                      <button type="button" onclick="execEditorCmd('bold')" title="Bold" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold"><i class="fa-solid fa-bold"></i></button>
+                      <button type="button" onclick="execEditorCmd('italic')" title="Italic" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-italic"></i></button>
+                      <button type="button" onclick="execEditorCmd('underline')" title="Underline" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-underline"></i></button>
+                      <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-1"></span>
+                      <button type="button" onclick="execEditorCmd('formatBlock', 'H2')" title="Heading 2" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">H2</button>
+                      <button type="button" onclick="execEditorCmd('formatBlock', 'H3')" title="Heading 3" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">H3</button>
+                      <button type="button" onclick="execEditorCmd('formatBlock', 'P')" title="Paragraph" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs">P</button>
+                      <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-1"></span>
+                      <button type="button" onclick="execEditorCmd('insertUnorderedList')" title="Bullet List" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-list-ul"></i></button>
+                      <button type="button" onclick="execEditorCmd('insertOrderedList')" title="Numbered List" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-list-ol"></i></button>
+                      <button type="button" onclick="execEditorCmd('formatBlock', 'BLOCKQUOTE')" title="Quote" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-quote-left"></i></button>
+                      <button type="button" onclick="execEditorCmd('formatBlock', 'PRE')" title="Code Block" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-code"></i></button>
+                      <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-1"></span>
+                      <button type="button" onclick="insertEditorLink()" title="Insert Link" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-link"></i></button>
+                      <button type="button" onclick="insertEditorImage()" title="Insert Image URL" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs"><i class="fa-solid fa-image"></i></button>
+                    </div>
+
+                    <!-- Editable Canvas -->
+                    <div id="editor-content" contenteditable="true" oninput="updateWordCountAndSeo()" data-placeholder="Write your article content here... Use the toolbar above for headings, lists, links, or code snippets." class="min-h-[300px] max-h-[520px] overflow-y-auto p-5 text-sm leading-relaxed focus:outline-none"></div>
+
+                    <!-- Footer Word Count Bar -->
+                    <div class="px-4 py-2 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] text-slate-500">
+                      <span id="editor-word-count">0 words · 0 characters</span>
+                      <span id="editor-read-time">~1 min read</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Search Engine (SERP) & SEO Meta Preview Card -->
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white"><i class="fa-brands fa-google text-brand-500 mr-1.5"></i> Search Engine SEO Optimization</h3>
+                    <p class="text-xs text-slate-500">Real-time Google SERP snippet preview & metadata settings</p>
+                  </div>
+                  <span id="seo-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">Good SEO</span>
+                </div>
+
+                <!-- Google SERP Simulator Box -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 mb-1">
+                    <div class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] font-bold">N</div>
+                    <div>
+                      <span class="font-medium text-slate-800 dark:text-slate-200 block leading-none">NexusCMS Portal</span>
+                      <span id="serp-preview-url" class="text-[11px] text-slate-500">https://nexuscms.edu &rsaquo; blog &rsaquo; sample-post</span>
+                    </div>
+                  </div>
+                  <h4 id="serp-preview-title" class="text-lg font-medium text-blue-700 dark:text-blue-400 hover:underline cursor-pointer truncate">Your Post Title Will Appear Here</h4>
+                  <p id="serp-preview-desc" class="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">Provide a compelling meta description below to improve click-through rates from organic search engine results pages.</p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4">
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <label class="font-semibold text-slate-600 dark:text-slate-300">SEO Meta Title</label>
+                      <span id="meta-title-counter" class="text-slate-400">0 / 60 chars</span>
+                    </div>
+                    <input type="text" id="post-meta-title" oninput="updateSeoPreview()" placeholder="Custom SEO title (defaults to post title)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <label class="font-semibold text-slate-600 dark:text-slate-300">SEO Meta Description</label>
+                      <span id="meta-desc-counter" class="text-slate-400">0 / 160 chars</span>
+                    </div>
+                    <textarea id="post-meta-desc" rows="2" oninput="updateSeoPreview()" placeholder="Brief summary for search engines and social cards..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Publishing Controls, Taxonomy, Featured Image -->
+            <div class="space-y-6">
+              <!-- Publish Status Box -->
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Publishing Settings</h3>
+                
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Status</label>
+                  <select id="post-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium">
+                    <option value="Published">Published (Live)</option>
+                    <option value="Draft">Draft (Hidden)</option>
+                    <option value="Scheduled">Scheduled</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Author</label>
+                  <select id="post-author" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium">
+                    <!-- Populated from Users state -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Publish Date</label>
+                  <input type="date" id="post-date" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                  <button type="button" onclick="navigateTo('posts')" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+                  <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> Save Post
+                  </button>
+                </div>
+              </div>
+
+              <!-- Category & Tags Box -->
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Taxonomy</h3>
+                
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Category</label>
+                  <select id="post-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tags (comma-separated)</label>
+                  <input type="text" id="post-tags" placeholder="e.g., AI, Cloud, Architecture, FYP" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                </div>
+              </div>
+
+              <!-- Featured Image Box -->
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Featured Cover</h3>
+                  <button type="button" onclick="pickRandomCoverImage()" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Use Sample Cover</button>
+                </div>
+                <input type="url" id="post-image" oninput="updateCoverPreview()" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+                <div class="aspect-video w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                  <img id="cover-preview-img" src="https://placehold.co/800x450/4f46e5/ffffff?text=Article+Cover+Preview" onerror="this.src='https://placehold.co/800x450/4f46e5/ffffff?text=Cover+Image'" alt="Cover Preview" class="w-full h-full object-cover" />
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 4: CATEGORIES & TAGS MANAGEMENT
+        ================================================================ -->
+        <section id="view-taxonomy" class="view-section hidden space-y-6 fade-in">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Add New Category Form -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 h-fit">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white mb-1">Add New Category</h2>
+              <p class="text-xs text-slate-500 mb-4">Organize articles into structured taxonomy trees</p>
+              <form onsubmit="handleAddCategory(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Category Name *</label>
+                  <input type="text" id="new-cat-name" required placeholder="e.g., Cybersecurity" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Badge Color</label>
+                  <select id="new-cat-color" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    <option value="indigo">Indigo</option>
+                    <option value="emerald">Emerald Green</option>
+                    <option value="purple">Royal Purple</option>
+                    <option value="amber">Amber Gold</option>
+                    <option value="rose">Rose Red</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Description</label>
+                  <textarea id="new-cat-desc" rows="2" placeholder="Short taxonomy summary..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">Add Category</button>
+              </form>
+            </div>
+
+            <!-- Category List & Tag Cloud -->
+            <div class="lg:col-span-2 space-y-6">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white">Active Categories</h3>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                        <th class="py-3 px-6">Name</th>
+                        <th class="py-3 px-4">Description</th>
+                        <th class="py-3 px-4">Posts</th>
+                        <th class="py-3 px-6 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="categories-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                      <!-- Rendered via JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Extracted Tag Cloud -->
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Active Tag Cloud</h3>
+                <p class="text-xs text-slate-500 mb-4">Automatically aggregated from all indexed articles</p>
+                <div id="tag-cloud-container" class="flex flex-wrap gap-2">
+                  <!-- Rendered via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 5: MEDIA LIBRARY
+        ================================================================ -->
+        <section id="view-media" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Digital Asset & Media Repository</h2>
+              <p class="text-xs text-slate-500">Register external CDN images or copy asset URLs for articles</p>
+            </div>
+            <form onsubmit="handleAddMediaAsset(event)" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <input type="text" id="media-title-input" required placeholder="Asset title..." class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <input type="url" id="media-url-input" required placeholder="https://placehold.co/800x450..." class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:w-64" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold whitespace-nowrap transition">
+                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Register Asset
+              </button>
+            </form>
+          </div>
+
+          <div id="media-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            <!-- Rendered via JS -->
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 6: USERS & ROLES (RBAC)
+        ================================================================ -->
+        <section id="view-users" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Role-Based Access Control (RBAC)</h2>
+              <p class="text-xs text-slate-500">Manage editorial staff, administrators, and contributor permissions</p>
+            </div>
+            <form onsubmit="handleAddUser(event)" class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input type="text" id="user-name-input" required placeholder="Full Name" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <input type="email" id="user-email-input" required placeholder="Email Address" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <select id="user-role-input" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium">
+                <option value="Administrator">Administrator</option>
+                <option value="Editor">Editor</option>
+                <option value="Author">Author</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold whitespace-nowrap">Add User</button>
+            </form>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-3.5 px-6">User</th>
+                    <th class="py-3.5 px-4">Role</th>
+                    <th class="py-3.5 px-4">Permissions</th>
+                    <th class="py-3.5 px-4">Articles</th>
+                    <th class="py-3.5 px-6 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 7: SYSTEM SETTINGS
+        ================================================================ -->
+        <section id="view-settings" class="view-section hidden max-w-3xl space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">General Site Configuration</h2>
+              <p class="text-xs text-slate-500">These settings dynamically update both the Admin Dashboard and Public Blog Front-End</p>
+            </div>
+
+            <form onsubmit="handleSaveSettings(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Portal / Brand Name</label>
+                  <input type="text" id="setting-site-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Tagline / Subtitle</label>
+                  <input type="text" id="setting-site-tagline" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Footer Copyright Notice</label>
+                <input type="text" id="setting-footer-text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              </div>
+
+              <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div>
+                  <span class="text-sm font-semibold block">Allow Reader Comments on Live Blog</span>
+                  <span class="text-xs text-slate-500">Enables interactive comment threads beneath published articles</span>
+                </div>
+                <input type="checkbox" id="setting-allow-comments" class="w-5 h-5 accent-brand-600 rounded cursor-pointer" />
+              </div>
+
+              <div class="pt-2 flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">Save Configuration</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PUBLIC BLOG FRONT-END VIEW (EVALUATOR LIVE PREVIEW MODE)
+  ====================================================================== -->
+  <div id="public-site-shell" class="hidden min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
+    <!-- Floating Return to Admin Banner -->
+    <div class="bg-slate-900 text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="font-semibold">Live Public Front-End Mode</span>
+        <span class="hidden sm:inline text-slate-400">— Rendering published articles directly from CMS storage</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="toggleDarkMode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          <i class="fa-solid fa-circle-half-stroke mr-1"></i> Theme
+        </button>
+        <button onclick="switchToAdminDashboard()" class="px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-semibold transition">
+          <i class="fa-solid fa-gauge-high mr-1"></i> Back to Admin CMS
+        </button>
+      </div>
+    </div>
+
+    <!-- Public Blog Header -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <button onclick="closePublicArticle()" class="text-left">
+            <span id="public-site-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">NexusCMS</span>
+            <p id="public-site-tagline" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Computer Science Research, Software Engineering & Cloud Insights</p>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2" id="public-category-pills">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Public Blog Feed Container -->
+    <main id="public-feed-container" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
+      <div id="public-posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+        <!-- Published articles rendered here -->
+      </div>
+      <div id="public-empty-state" class="hidden text-center py-20">
+        <h3 class="text-xl font-bold">No Published Articles Yet</h3>
+        <p class="text-sm text-slate-500 mt-2">Switch back to the Admin CMS and set at least one article status to "Published".</p>
+      </div>
+    </main>
+
+    <!-- Public Single Article Reader View -->
+    <main id="public-article-reader" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 fade-in">
+      <button onclick="closePublicArticle()" class="inline-flex items-center gap-2 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline mb-6">
+        <i class="fa-solid fa-arrow-left"></i> Back to All Articles
+      </button>
+      <article id="public-article-body" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+        <!-- Rendered dynamically -->
+      </article>
+    </main>
+
+    <!-- Public Footer -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-8 px-4 text-center text-xs text-slate-500">
+      <p id="public-footer-text">&copy; 2026 NexusCMS — Computer Science Final Year Project. Powered by Vanilla JS & LocalStorage.</p>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT ENGINE
+  ====================================================================== -->
+  <script>
+    /**
+     * Storage Keys & Default Demonstration Seed Data
+     */
+    const STORAGE_KEYS = {
+      POSTS: 'nexuscms_posts_v1',
+      CATEGORIES: 'nexuscms_categories_v1',
+      MEDIA: 'nexuscms_media_v1',
+      USERS: 'nexuscms_users_v1',
+      SETTINGS: 'nexuscms_settings_v1',
+      THEME: 'nexuscms_theme_v1'
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat-1', name: 'Software Engineering', color: 'indigo', description: 'System design, clean architecture, and design patterns.' },
+      { id: 'cat-2', name: 'Artificial Intelligence', color: 'purple', description: 'Machine learning models, neural networks, and NLP.' },
+      { id: 'cat-3', name: 'Cloud & DevOps', color: 'emerald', description: 'Container orchestration, CI/CD pipelines, and distributed systems.' },
+      { id: 'cat-4', name: 'Cybersecurity', color: 'rose', description: 'Zero-trust architectures, cryptography, and web security.' }
+    ];
+
+    const DEFAULT_USERS = [
+      { id: 'usr-1', name: 'Dr. Sarah Jenkins', email: 's.jenkins@nexuscms.edu', role: 'Administrator', permissions: 'Full System Access' },
+      { id: 'usr-2', name: 'Alex Rivera', email: 'alex.dev@nexuscms.edu', role: 'Editor', permissions: 'Publish & Edit All Posts' },
+      { id: 'usr-3', name: 'Bilal Ahmed', email: 'bilal.cs@nexuscms.edu', role: 'Author', permissions: 'Create & Manage Own Drafts' }
+    ];
+
+    const DEFAULT_MEDIA = [
+      { id: 'med-1', title: 'Microservices Topology Diagram', url: 'https://placehold.co/800x450/4f46e5/ffffff?text=Microservices+Architecture' },
+      { id: 'med-2', title: 'Neural Network Transformer Node', url: 'https://placehold.co/800x450/7c3aed/ffffff?text=Transformer+Neural+Networks' },
+      { id: 'med-3', title: 'Kubernetes Cluster Mesh', url: 'https://placehold.co/800x450/059669/ffffff?text=Kubernetes+Cloud+Cluster' },
+      { id: 'med-4', title: 'Zero Trust Security Perimeter', url: 'https://placehold.co/800x450/e11d48/ffffff?text=Zero+Trust+Security' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      siteTitle: 'NexusCMS',
+      siteTagline: 'Computer Science Research, Software Engineering & Cloud Insights',
+      footerText: '© 2026 NexusCMS — Computer Science Final Year Project. All rights reserved.',
+      allowComments: true
+    };
+
+    const DEFAULT_POSTS = [
+      {
+        id: 'post-101',
+        title: 'Designing Event-Driven Microservices for High-Throughput Systems',
+        slug: 'designing-event-driven-microservices',
+        category: 'Software Engineering',
+        author: 'Alex Rivera',
+        status: 'Published',
+        date: '2026-11-28',
+        views: 1420,
+        tags: ['Microservices', 'Kafka', 'System Design', 'Scalability'],
+        image: 'https://placehold.co/800x450/4f46e5/ffffff?text=Microservices+Architecture',
+        metaTitle: 'Event-Driven Microservices Architecture Guide (2026)',
+        metaDesc: 'Learn how asynchronous message brokers, CQRS, and eventual consistency enable resilient distributed software architectures.',
+        content: `<p>Modern enterprise applications require resilient architectures capable of scaling individual workloads independently without cascading failures. <strong>Event-driven microservices</strong> decouple producers from consumers using durable message logs.</p><h2>Core Architectural Pillars</h2><ul><li><strong>Asynchronous Messaging:</strong> Services emit immutable domain events rather than blocking on synchronous HTTP calls.</li><li><strong>CQRS Pattern:</strong> Separating read and write data models optimizes query throughput under heavy load.</li><li><strong>Idempotent Consumers:</strong> Ensuring duplicate event deliveries never corrupt downstream state.</li></ul><pre>// Sample Event Payload\n{\n  "eventId": "evt_98234a",\n  "type": "ORDER_CONFIRMED",\n  "timestamp": "2026-11-28T10:15:00Z"\n}</pre><p>By adopting schema registries and distributed tracing, engineering teams gain full observability across complex service meshes.</p>`,
+        comments: [
+          { author: 'Maria Chen', text: 'Great breakdown of CQRS and idempotency!', date: '2026-11-29' }
+        ]
+      },
+      {
+        id: 'post-102',
+        title: 'Retrieval-Augmented Generation (RAG) in Enterprise Knowledge Bases',
+        slug: 'retrieval-augmented-generation-enterprise',
+        category: 'Artificial Intelligence',
+        author: 'Dr. Sarah Jenkins',
+        status: 'Published',
+        date: '2026-12-01',
+        views: 2190,
+        tags: ['AI', 'LLM', 'Vector Databases', 'NLP'],
+        image: 'https://placehold.co/800x450/7c3aed/ffffff?text=Transformer+Neural+Networks',
+        metaTitle: 'Enterprise RAG Pipelines with Vector Search',
+        metaDesc: 'Explore how semantic embeddings and hybrid vector search ground large language models in verified organizational documents.',
+        content: `<p>Large Language Models demonstrate remarkable reasoning abilities, yet they remain bounded by static training cutoffs. <strong>Retrieval-Augmented Generation (RAG)</strong> bridges this gap by dynamically injecting verified context into prompts at inference time.</p><h3>Hybrid Search Optimization</h3><p>Combining dense vector cosine similarity with sparse keyword scoring (BM25) dramatically improves recall on domain-specific terminology and exact identifiers.</p><blockquote>"Grounding generative responses in auditable source citations transforms experimental prototypes into trustworthy production tools."</blockquote>`,
+        comments: []
+      },
+      {
+        id: 'post-103',
+        title: 'Zero-Trust Authentication with Short-Lived Cryptographic Tokens',
+        slug: 'zero-trust-authentication-tokens',
+        category: 'Cybersecurity',
+        author: 'Bilal Ahmed',
+        status: 'Published',
+        date: '2026-12-03',
+        views: 985,
+        tags: ['Security', 'OAuth2', 'Cryptography', 'Zero-Trust'],
+        image: 'https://placehold.co/800x450/e11d48/ffffff?text=Zero+Trust+Security',
+        metaTitle: 'Implementing Zero-Trust Auth with Ephemeral Tokens',
+        metaDesc: 'A practical overview of mutual TLS, short-lived JWT rotation, and hardware-backed passkeys for modern web applications.',
+        content: `<p>Perimeter-based security models are no longer sufficient for cloud-native workloads. A <strong>Zero-Trust architecture</strong> verifies every request explicitly regardless of network origin.</p><ul><li>Enforce short-lived access tokens (5–15 minutes) paired with rotating refresh tokens.</li><li>Adopt WebAuthn / Passkeys to eliminate credential phishing vectors.</li><li>Apply least-privilege RBAC policies at the API gateway layer.</li></ul>`,
+        comments: []
+      },
+      {
+        id: 'post-104',
+        title: 'Multi-Region Kubernetes Failover & Chaos Testing Benchmarks',
+        slug: 'multi-region-kubernetes-failover',
+        category: 'Cloud & DevOps',
+        author: 'Alex Rivera',
+        status: 'Draft',
+        date: '2026-12-04',
+        views: 0,
+        tags: ['Kubernetes', 'DevOps', 'SRE', 'High Availability'],
+        image: 'https://placehold.co/800x450/059669/ffffff?text=Kubernetes+Cloud+Cluster',
+        metaTitle: 'Multi-Region Kubernetes Failover Strategies',
+        metaDesc: 'Benchmarking automated DNS failover and stateful database replication across geographically distributed clusters.',
+        content: `<p><em>Draft notes for upcoming Site Reliability Engineering benchmark report...</em></p><p>Testing automated regional evacuation under simulated network partitions reveals critical latency thresholds in consensus-based storage layers.</p>`,
+        comments: []
+      }
+    ];
+
+    /**
+     * Application State Store
+     */
+    let appState = {
+      posts: [],
+      categories: [],
+      media: [],
+      users: [],
+      settings: {},
+      currentView: 'dashboard',
+      publicFilterCategory: 'ALL'
+    };
+
+    /**
+     * Initialize Application on Window Load
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadStateFromStorage();
+      refreshAllUI();
+    });
+
+    function loadStateFromStorage() {
+      try {
+        const storedPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
+        const storedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+        const storedMedia = localStorage.getItem(STORAGE_KEYS.MEDIA);
+        const storedUsers = localStorage.getItem(STORAGE_KEYS.USERS);
+        const storedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+
+        appState.posts = storedPosts ? JSON.parse(storedPosts) : structuredClone(DEFAULT_POSTS);
+        appState.categories = storedCats ? JSON.parse(storedCats) : structuredClone(DEFAULT_CATEGORIES);
+        appState.media = storedMedia ? JSON.parse(storedMedia) : structuredClone(DEFAULT_MEDIA);
+        appState.users = storedUsers ? JSON.parse(storedUsers) : structuredClone(DEFAULT_USERS);
+        appState.settings = storedSettings ? JSON.parse(storedSettings) : structuredClone(DEFAULT_SETTINGS);
+
+        persistAllState();
+      } catch (err) {
+        console.error('Storage initialization failed, falling back to defaults:', err);
+        appState.posts = structuredClone(DEFAULT_POSTS);
+        appState.categories = structuredClone(DEFAULT_CATEGORIES);
+        appState.media = structuredClone(DEFAULT_MEDIA);
+        appState.users = structuredClone(DEFAULT_USERS);
+        appState.settings = structuredClone(DEFAULT_SETTINGS);
+      }
+    }
+
+    function persistAllState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(appState.posts));
+        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(appState.categories));
+        localStorage.setItem(STORAGE_KEYS.MEDIA, JSON.stringify(appState.media));
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(appState.users));
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
+      } catch (err) {
+        showToast('Warning: Unable to save changes to localStorage.', 'error');
+      }
+    }
+
+    /**
+     * Theme Management (Light / Dark)
+     */
+    function initTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-400';
+      }
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      const icon = document.getElementById('theme-icon');
+      if (icon) {
+        icon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+      }
+    }
+
+    /**
+     * Navigation & View Routing
+     */
+    const VIEW_METADATA = {
+      dashboard: { title: 'Dashboard Overview', subtitle: 'Real-time content telemetry & repository metrics' },
+      posts: { title: 'All Posts & Pages', subtitle: 'Manage, filter, edit, or delete published and draft content' },
+      editor: { title: 'Content Studio', subtitle: 'Rich-text authoring with real-time SEO SERP optimization' },
+      taxonomy: { title: 'Categories & Tags', subtitle: 'Structured content classification and tag aggregation' },
+      media: { title: 'Media Library', subtitle: 'Manage visual assets and copy CDN links for articles' },
+      users: { title: 'Users & Roles', subtitle: 'Role-Based Access Control (RBAC) editorial directory' },
+      settings: { title: 'System Settings', subtitle: 'Configure global portal branding and front-end behavior' }
+    };
+
+    function navigateTo(viewName) {
+      appState.currentView = viewName;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update Sidebar active styling
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isActive = btn.dataset.view === viewName;
+        btn.className = isActive
+          ? 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 transition'
+          : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition';
+      });
+
+      // Update Header Titles
+      const meta = VIEW_METADATA[viewName] || VIEW_METADATA.dashboard;
+      document.getElementById('topbar-title').textContent = meta.title;
+      document.getElementById('topbar-subtitle').textContent = meta.subtitle;
+
+      toggleMobileSidebar(false);
+      refreshAllUI();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Refresh All UI Modules
+     */
+    function refreshAllUI() {
+      applyBrandSettings();
+      populateSelectDropdowns();
+      renderDashboardStats();
+      renderTrafficChart();
+      renderCategoryBreakdown();
+      renderPostsTable();
+      renderTaxonomyView();
+      renderMediaLibrary();
+      renderUsersTable();
+    }
+
+    function applyBrandSettings() {
+      document.getElementById('sidebar-site-name').textContent = appState.settings.siteTitle;
+      document.getElementById('public-site-title').textContent = appState.settings.siteTitle;
+      document.getElementById('public-site-tagline').textContent = appState.settings.siteTagline;
+      document.getElementById('public-footer-text').textContent = appState.settings.footerText;
+
+      document.getElementById('setting-site-title').value = appState.settings.siteTitle;
+      document.getElementById('setting-site-tagline').value = appState.settings.siteTagline;
+      document.getElementById('setting-footer-text').value = appState.settings.footerText;
+      document.getElementById('setting-allow-comments').checked = !!appState.settings.allowComments;
+    }
+
+    function populateSelectDropdowns() {
+      // Category Filter in All Posts
+      const catFilter = document.getElementById('posts-category-filter');
+      const currentFilterVal = catFilter.value;
+      catFilter.innerHTML = `<option value="ALL">All Categories</option>` +
+        appState.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+      if ([...catFilter.options].some(o => o.value === currentFilterVal)) {
+        catFilter.value = currentFilterVal;
+      }
+
+      // Editor Category Select
+      const editorCat = document.getElementById('post-category');
+      const currentEditorCat = editorCat.value;
+      editorCat.innerHTML = appState.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+      if (currentEditorCat && [...editorCat.options].some(o => o.value === currentEditorCat)) {
+        editorCat.value = currentEditorCat;
+      }
+
+      // Editor Author Select
+      const editorAuthor = document.getElementById('post-author');
+      const currentAuthor = editorAuthor.value;
+      editorAuthor.innerHTML = appState.users.map(u => `<option value="${escapeHtml(u.name)}">${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`).join('');
+      if (currentAuthor && [...editorAuthor.options].some(o => o.value === currentAuthor)) {
+        editorAuthor.value = currentAuthor;
+      }
+    }
+
+    /**
+     * Dashboard Overview Rendering
+     */
+    function renderDashboardStats() {
+      const total = appState.posts.length;
+      const published = appState.posts.filter(p => p.status === 'Published').length;
+      const drafts = appState.posts.filter(p => p.status !== 'Published').length;
+      const totalViews = appState.posts.reduce((acc, p) => acc + (Number(p.views) || 0), 0);
+
+      // Compute average SEO score dynamically
+      let seoTotal = 0;
+      appState.posts.forEach(p => {
+        let score = 60;
+        if (p.metaTitle && p.metaTitle.length >= 20) score += 15;
+        if (p.metaDesc && p.metaDesc.length >= 50) score += 15;
+        if (p.slug && p.slug.length > 3) score += 10;
+        seoTotal += Math.min(100, score);
+      });
+      const avgSeo = total ? Math.round(seoTotal / total) : 100;
+
+      document.getElementById('nav-post-count').textContent = total;
+      document.getElementById('stat-total-posts').textContent = total;
+      document.getElementById('stat-published-posts').textContent = published;
+      document.getElementById('stat-draft-badge').textContent = `${drafts} draft/scheduled`;
+      document.getElementById('stat-total-views').textContent = totalViews.toLocaleString();
+      document.getElementById('stat-seo-score').textContent = `${avgSeo}%`;
+
+      // Recent 5 posts table
+      const recentBody = document.getElementById('dashboard-recent-table');
+      const recentPosts = [...appState.posts].slice(0, 5);
+      recentBody.innerHTML = recentPosts.map(post => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3.5 px-6 font-semibold text-slate-900 dark:text-white max-w-xs truncate">${escapeHtml(post.title)}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(post.category)}</td>
+          <td class="py-3.5 px-4">${getStatusBadgeHtml(post.status)}</td>
+          <td class="py-3.5 px-4 text-xs font-mono text-slate-500">${(post.views || 0).toLocaleString()}</td>
+          <td class="py-3.5 px-6 text-right space-x-2">
+            <button onclick="openEditPost('${post.id}')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Edit</button>
+            <button onclick="previewSinglePostLive('${post.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">View</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTrafficChart() {
+      const range = document.getElementById('chart-range-select').value;
+      const data = range === 'week'
+        ? [
+            { label: 'Mon', views: 420 },
+            { label: 'Tue', views: 680 },
+            { label: 'Wed', views: 590 },
+            { label: 'Thu', views: 840 },
+            { label: 'Fri', views: 960 },
+            { label: 'Sat', views: 730 },
+            { label: 'Sun', views: 1120 }
+          ]
+        : [
+            { label: 'Wk 1', views: 2800 },
+            { label: 'Wk 2', views: 3450 },
+            { label: 'Wk 3', views: 4120 },
+            { label: 'Wk 4', views: 4890 }
+          ];
+
+      const maxVal = Math.max(...data.map(d => d.views));
+      const container = document.getElementById('traffic-chart-container');
+      const labels = document.getElementById('traffic-chart-labels');
+
+      container.innerHTML = data.map(item => {
+        const heightPct = Math.round((item.views / maxVal) * 100);
+        return `
+          <div class="flex-1 flex flex-col items-center justify-end h-full group">
+            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1.5 opacity-80 group-hover:opacity-100 transition">${item.views}</span>
+            <div style="height: ${heightPct}%" class="w-full max-w-[44px] rounded-t-xl bg-gradient-to-t from-brand-600 to-purple-500 group-hover:from-brand-500 group-hover:to-purple-400 transition-all duration-500 shadow-xs"></div>
+          </div>
+        `;
+      }).join('');
+
+      labels.innerHTML = data.map(item => `<span class="flex-1 text-center">${item.label}</span>`).join('');
+    }
+
+    function renderCategoryBreakdown() {
+      const container = document.getElementById('category-breakdown-list');
+      const total = appState.posts.length || 1;
+      const colors = ['bg-brand-600', 'bg-purple-500', 'bg-emerald-500', 'bg-rose-500', 'bg-amber-500'];
+
+      container.innerHTML = appState.categories.map((cat, idx) => {
+        const count = appState.posts.filter(p => p.category === cat.name).length;
+        const pct = Math.round((count / total) * 100);
+        const barColor = colors[idx % colors.length];
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700 dark:text-slate-200">${escapeHtml(cat.name)}</span>
+              <span class="text-slate-500">${count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div style="width: ${pct}%" class="h-full ${barColor} rounded-full transition-all duration-500"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * All Posts & Pages Table (Search + Category + Status Filter)
+     */
+    function renderPostsTable() {
+      const search = document.getElementById('posts-search-input').value.trim().toLowerCase();
+      const catFilter = document.getElementById('posts-category-filter').value;
+      const statusFilter = document.getElementById('posts-status-filter').value;
+
+      const filtered = appState.posts.filter(post => {
+        const matchesCat = catFilter === 'ALL' || post.category === catFilter;
+        const matchesStatus = statusFilter === 'ALL' || post.status === statusFilter;
+        const matchesSearch = !search ||
+          post.title.toLowerCase().includes(search) ||
+          post.slug.toLowerCase().includes(search) ||
+          post.author.toLowerCase().includes(search) ||
+          (post.tags && post.tags.some(t => t.toLowerCase().includes(search)));
+        return matchesCat && matchesStatus && matchesSearch;
+      });
+
+      const tbody = document.getElementById('all-posts-table');
+      const emptyState = document.getElementById('posts-empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map(post => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-4 px-6">
+            <div class="flex items-center gap-3">
+              <img src="${escapeHtml(post.image || 'https://placehold.co/120x80/4f46e5/ffffff?text=Post')}" onerror="this.src='https://placehold.co/120x80/4f46e5/ffffff?text=Post'" alt="" class="w-12 h-9 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-700" />
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md">${escapeHtml(post.title)}</p>
+                <p class="text-[11px] font-mono text-slate-400 truncate">/${escapeHtml(post.slug)}</p>
+              </div>
+            </div>
+          </td>
+          <td class="py-4 px-4 text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(post.author)}</td>
+          <td class="py-4 px-4 whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHtml(post.category)}</span>
+          </td>
+          <td class="py-4 px-4 whitespace-nowrap">${getStatusBadgeHtml(post.status)}</td>
+          <td class="py-4 px-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(post.date)}</td>
+          <td class="py-4 px-6 text-right whitespace-nowrap space-x-1.5">
+            <button onclick="previewSinglePostLive('${post.id}')" title="Preview on Live Site" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 transition">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+            <button onclick="openEditPost('${post.id}')" title="Edit Post" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 transition">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button onclick="confirmDeletePost('${post.id}')" title="Delete Post" class="p-2 rounded-lg text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 transition">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getStatusBadgeHtml(status) {
+      if (status === 'Published') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Published</span>`;
+      }
+      if (status === 'Scheduled') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Scheduled</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Draft</span>`;
+    }
+
+    /**
+     * Rich Text Editor & CRUD Operations
+     */
+    function openNewPostEditor() {
+      document.getElementById('edit-post-id').value = '';
+      document.getElementById('post-title').value = '';
+      document.getElementById('post-slug').value = '';
+      document.getElementById('editor-content').innerHTML = '';
+      document.getElementById('post-meta-title').value = '';
+      document.getElementById('post-meta-desc').value = '';
+      document.getElementById('post-status').value = 'Published';
+      document.getElementById('post-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('post-tags').value = '';
+      document.getElementById('post-image').value = 'https://placehold.co/800x450/4f46e5/ffffff?text=Research+Article';
+      updateCoverPreview();
+      updateWordCountAndSeo();
+      navigateTo('editor');
+    }
+
+    function openEditPost(postId) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+
+      navigateTo('editor');
+      document.getElementById('edit-post-id').value = post.id;
+      document.getElementById('post-title').value = post.title;
+      document.getElementById('post-slug').value = post.slug;
+      document.getElementById('editor-content').innerHTML = post.content;
+      document.getElementById('post-meta-title').value = post.metaTitle || '';
+      document.getElementById('post-meta-desc').value = post.metaDesc || '';
+      document.getElementById('post-status').value = post.status;
+      document.getElementById('post-category').value = post.category;
+      document.getElementById('post-author').value = post.author;
+      document.getElementById('post-date').value = post.date;
+      document.getElementById('post-tags').value = (post.tags || []).join(', ');
+      document.getElementById('post-image').value = post.image || '';
+
+      updateCoverPreview();
+      updateWordCountAndSeo();
+    }
+
+    function handleTitleChange() {
+      const title = document.getElementById('post-title').value;
+      const editId = document.getElementById('edit-post-id').value;
+      if (!editId) {
+        document.getElementById('post-slug').value = slugify(title);
+      }
+      updateSeoPreview();
+    }
+
+    function slugify(text) {
+      return text
+        .toString()
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+    }
+
+    function execEditorCmd(command, value = null) {
+      document.getElementById('editor-content').focus();
+      document.execCommand(command, false, value);
+      updateWordCountAndSeo();
+    }
+
+    function insertEditorLink() {
+      openCustomModal({
+        title: 'Insert Hyperlink',
+        message: 'Enter the destination URL for the selected text:',
+        showInput: true,
+        inputPlaceholder: 'https://example.com',
+        confirmText: 'Insert Link',
+        onConfirm: (url) => {
+          if (url) execEditorCmd('createLink', url);
+        }
+      });
+    }
+
+    function insertEditorImage() {
+      openCustomModal({
+        title: 'Embed Image URL',
+        message: 'Enter a valid image URL to insert inside your article:',
+        showInput: true,
+        inputPlaceholder: 'https://placehold.co/800x400',
+        confirmText: 'Embed Image',
+        onConfirm: (url) => {
+          if (url) execEditorCmd('insertImage', url);
+        }
+      });
+    }
+
+    function pickRandomCoverImage() {
+      const randomAsset = appState.media[Math.floor(Math.random() * appState.media.length)];
+      if (randomAsset) {
+        document.getElementById('post-image').value = randomAsset.url;
+        updateCoverPreview();
+      }
+    }
+
+    function updateCoverPreview() {
+      const url = document.getElementById('post-image').value.trim();
+      const img = document.getElementById('cover-preview-img');
+      img.src = url || 'https://placehold.co/800x450/4f46e5/ffffff?text=Article+Cover+Preview';
+    }
+
+    function updateWordCountAndSeo() {
+      const editor = document.getElementById('editor-content');
+      const plainText = editor.innerText.trim();
+      const words = plainText ? plainText.split(/\s+/).length : 0;
+      const chars = plainText.length;
+      const readMins = Math.max(1, Math.ceil(words / 200));
+
+      document.getElementById('editor-word-count').textContent = `${words} words · ${chars} characters`;
+      document.getElementById('editor-read-time').textContent = `~${readMins} min read`;
+      updateSeoPreview();
+    }
+
+    function updateSeoPreview() {
+      const rawTitle = document.getElementById('post-title').value.trim() || 'Your Post Title Will Appear Here';
+      const metaTitle = document.getElementById('post-meta-title').value.trim() || rawTitle;
+      const slug = document.getElementById('post-slug').value.trim() || 'sample-post';
+      const editorText = document.getElementById('editor-content').innerText.trim();
+      const metaDesc = document.getElementById('post-meta-desc').value.trim() || editorText.slice(0, 155) || 'Provide a compelling meta description below to improve click-through rates.';
+
+      document.getElementById('serp-preview-title').textContent = metaTitle;
+      document.getElementById('serp-preview-url').textContent = `https://nexuscms.edu › blog › ${slug}`;
+      document.getElementById('serp-preview-desc').textContent = metaDesc;
+
+      document.getElementById('meta-title-counter').textContent = `${metaTitle.length} / 60 chars`;
+      document.getElementById('meta-desc-counter').textContent = `${metaDesc.length} / 160 chars`;
+
+      const badge = document.getElementById('seo-badge');
+      if (metaTitle.length >= 15 && metaDesc.length >= 40) {
+        badge.textContent = 'Optimal SEO';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400';
+      } else {
+        badge.textContent = 'Needs Meta Info';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400';
+      }
+    }
+
+    function handleSavePost(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-post-id').value;
+      const title = document.getElementById('post-title').value.trim();
+      const slug = slugify(document.getElementById('post-slug').value.trim() || title);
+      const content = document.getElementById('editor-content').innerHTML.trim();
+
+      if (!title || !content || content === '<br>') {
+        showToast('Please provide both a post title and article content.', 'error');
+        return;
+      }
+
+      const tagsRaw = document.getElementById('post-tags').value;
+      const tags = tagsRaw.split(',').map(t => t.trim()).filter(Boolean);
+
+      const postPayload = {
+        id: editId || `post-${Date.now()}`,
+        title,
+        slug,
+        content,
+        category: document.getElementById('post-category').value,
+        author: document.getElementById('post-author').value,
+        status: document.getElementById('post-status').value,
+        date: document.getElementById('post-date').value || new Date().toISOString().split('T')[0],
+        tags,
+        image: document.getElementById('post-image').value.trim() || 'https://placehold.co/800x450/4f46e5/ffffff?text=NexusCMS+Post',
+        metaTitle: document.getElementById('post-meta-title').value.trim() || title,
+        metaDesc: document.getElementById('post-meta-desc').value.trim() || document.getElementById('editor-content').innerText.trim().slice(0, 155),
+        views: editId ? (appState.posts.find(p => p.id === editId)?.views || 0) : 1,
+        comments: editId ? (appState.posts.find(p => p.id === editId)?.comments || []) : []
+      };
+
+      if (editId) {
+        const idx = appState.posts.findIndex(p => p.id === editId);
+        if (idx !== -1) appState.posts[idx] = postPayload;
+        showToast('Article updated successfully!', 'success');
+      } else {
+        appState.posts.unshift(postPayload);
+        showToast('New article created and saved!', 'success');
+      }
+
+      persistAllState();
+      navigateTo('posts');
+    }
+
+    function confirmDeletePost(postId) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+      openCustomModal({
+        title: 'Delete Article',
+        message: `Are you sure you want to permanently delete "${post.title}"? This action cannot be undone.`,
+        confirmText: 'Delete Permanently',
+        isDanger: true,
+        onConfirm: () => {
+          appState.posts = appState.posts.filter(p => p.id !== postId);
+          persistAllState();
+          refreshAllUI();
+          showToast('Article removed from repository.', 'info');
+        }
+      });
+    }
+
+    /**
+     * Categories & Tags Management
+     */
+    function renderTaxonomyView() {
+      const tbody = document.getElementById('categories-table-body');
+      tbody.innerHTML = appState.categories.map(cat => {
+        const count = appState.posts.filter(p => p.category === cat.name).length;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3.5 px-6 font-bold text-slate-900 dark:text-white">${escapeHtml(cat.name)}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(cat.description || '—')}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold">${count}</td>
+            <td class="py-3.5 px-6 text-right">
+              <button onclick="deleteCategory('${cat.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Tag Cloud Aggregation
+      const tagMap = {};
+      appState.posts.forEach(p => {
+        (p.tags || []).forEach(t => {
+          tagMap[t] = (tagMap[t] || 0) + 1;
+        });
+      });
+
+      const tagCloud = document.getElementById('tag-cloud-container');
+      const entries = Object.entries(tagMap);
+      tagCloud.innerHTML = entries.length
+        ? entries.map(([tag, count]) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-semibold">
+              #${escapeHtml(tag)} <span class="px-1.5 py-0.2 rounded-full bg-white dark:bg-slate-800 text-[10px]">${count}</span>
+            </span>
+          `).join('')
+        : `<p class="text-xs text-slate-400">No tags indexed yet.</p>`;
+    }
+
+    function handleAddCategory(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-cat-name').value.trim();
+      const color = document.getElementById('new-cat-color').value;
+      const description = document.getElementById('new-cat-desc').value.trim();
+
+      if (appState.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Category already exists.', 'error');
+        return;
+      }
+
+      appState.categories.push({ id: `cat-${Date.now()}`, name, color, description });
+      persistAllState();
+      e.target.reset();
+      refreshAllUI();
+      showToast(`Category "${name}" added.`, 'success');
+    }
+
+    function deleteCategory(catId) {
+      if (appState.categories.length <= 1) {
+        showToast('At least one category must remain active.', 'error');
+        return;
+      }
+      appState.categories = appState.categories.filter(c => c.id !== catId);
+      persistAllState();
+      refreshAllUI();
+      showToast('Category deleted.', 'info');
+    }
+
+    /**
+     * Media Library Management
+     */
+    function renderMediaLibrary() {
+      const grid = document.getElementById('media-grid');
+      grid.innerHTML = appState.media.map(item => `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs group">
+          <div class="aspect-video bg-slate-100 dark:bg-slate-800 overflow-hidden relative">
+            <img src="${escapeHtml(item.url)}" onerror="this.src='https://placehold.co/800x450/4f46e5/ffffff?text=Image+Asset'" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          </div>
+          <div class="p-4">
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(item.title)}</h4>
+            <p class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${escapeHtml(item.url)}</p>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <button onclick="copyAssetUrl('${escapeHtml(item.url)}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-900/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+                <i class="fa-regular fa-copy mr-1"></i> Copy URL
+              </button>
+              <button onclick="deleteMediaAsset('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleAddMediaAsset(e) {
+      e.preventDefault();
+      const title = document.getElementById('media-title-input').value.trim();
+      const url = document.getElementById('media-url-input').value.trim();
+      appState.media.unshift({ id: `med-${Date.now()}`, title, url });
+      persistAllState();
+      e.target.reset();
+      renderMediaLibrary();
+      showToast('Media asset registered in library.', 'success');
+    }
+
+    function deleteMediaAsset(id) {
+      appState.media = appState.media.filter(m => m.id !== id);
+      persistAllState();
+      renderMediaLibrary();
+      showToast('Media asset removed.', 'info');
+    }
+
+    function copyAssetUrl(url) {
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Asset URL copied to clipboard!', 'success');
+    }
+
+    /**
+     * Users & RBAC Management
+     */
+    function renderUsersTable() {
+      const tbody = document.getElementById('users-table-body');
+      tbody.innerHTML = appState.users.map(user => {
+        const postCount = appState.posts.filter(p => p.author === user.name).length;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3.5 px-6">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300 font-bold text-xs flex items-center justify-center">
+                  ${escapeHtml(user.name.slice(0, 2).toUpperCase())}
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 dark:text-white">${escapeHtml(user.name)}</p>
+                  <p class="text-xs text-slate-400">${escapeHtml(user.email)}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">${escapeHtml(user.role)}</span>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(user.permissions)}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold">${postCount}</td>
+            <td class="py-3.5 px-6 text-right">
+              <button onclick="deleteUser('${user.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleAddUser(e) {
+      e.preventDefault();
+      const name = document.getElementById('user-name-input').value.trim();
+      const email = document.getElementById('user-email-input').value.trim();
+      const role = document.getElementById('user-role-input').value;
+      const permMap = {
+        Administrator: 'Full System Access',
+        Editor: 'Publish & Edit All Posts',
+        Author: 'Create & Manage Own Drafts'
+      };
+      appState.users.push({ id: `usr-${Date.now()}`, name, email, role, permissions: permMap[role] });
+      persistAllState();
+      e.target.reset();
+      refreshAllUI();
+      showToast(`User "${name}" added as ${role}.`, 'success');
+    }
+
+    function deleteUser(userId) {
+      if (appState.users.length <= 1) {
+        showToast('Cannot delete the sole system administrator.', 'error');
+        return;
+      }
+      appState.users = appState.users.filter(u => u.id !== userId);
+      persistAllState();
+      refreshAllUI();
+      showToast('User removed.', 'info');
+    }
+
+    /**
+     * System Settings & Reset Demo Data
+     */
+    function handleSaveSettings(e) {
+      e.preventDefault();
+      appState.settings.siteTitle = document.getElementById('setting-site-title').value.trim();
+      appState.settings.siteTagline = document.getElementById('setting-site-tagline').value.trim();
+      appState.settings.footerText = document.getElementById('setting-footer-text').value.trim();
+      appState.settings.allowComments = document.getElementById('setting-allow-comments').checked;
+      persistAllState();
+      applyBrandSettings();
+      showToast('System settings saved!', 'success');
+    }
+
+    function confirmResetDemoData() {
+      openCustomModal({
+        title: 'Reset Demonstration Dataset',
+        message: 'This will restore all original Computer Science FYP articles, categories, media assets, and analytics counters. Continue?',
+        confirmText: 'Reset Now',
+        isDanger: true,
+        onConfirm: () => {
+          localStorage.removeItem(STORAGE_KEYS.POSTS);
+          localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
+          localStorage.removeItem(STORAGE_KEYS.MEDIA);
+          localStorage.removeItem(STORAGE_KEYS.USERS);
+          localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+          loadStateFromStorage();
+          refreshAllUI();
+          showToast('Demo data restored to factory defaults.', 'success');
+        }
+      });
+    }
+
+    /**
+     * PUBLIC BLOG FRONT-END PREVIEW ENGINE
+     */
+    function switchToPublicSite() {
+      document.getElementById('admin-shell').classList.add('hidden');
+      document.getElementById('public-site-shell').classList.remove('hidden');
+      closePublicArticle();
+      renderPublicSite();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchToAdminDashboard() {
+      document.getElementById('public-site-shell').classList.add('hidden');
+      document.getElementById('admin-shell').classList.remove('hidden');
+      refreshAllUI();
+    }
+
+    function previewSinglePostLive(postId) {
+      switchToPublicSite();
+      openPublicArticle(postId);
+    }
+
+    function renderPublicSite() {
+      const pillsContainer = document.getElementById('public-category-pills');
+      const cats = ['ALL', ...appState.categories.map(c => c.name)];
+      pillsContainer.innerHTML = cats.map(cat => {
+        const active = appState.publicFilterCategory === cat;
+        return `
+          <button onclick="filterPublicCategory('${escapeHtml(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+            active
+              ? 'bg-brand-600 text-white shadow-xs'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }">
+            ${cat === 'ALL' ? 'All Topics' : escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+
+      const publishedPosts = appState.posts.filter(p =>
+        p.status === 'Published' &&
+        (appState.publicFilterCategory === 'ALL' || p.category === appState.publicFilterCategory)
+      );
+
+      const grid = document.getElementById('public-posts-grid');
+      const empty = document.getElementById('public-empty-state');
+
+      if (publishedPosts.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = publishedPosts.map(post => {
+        const snippet = stripHtml(post.content).slice(0, 130) + '...';
+        return `
+          <article onclick="openPublicArticle('${post.id}')" class="cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col">
+            <div class="aspect-video bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <img src="${escapeHtml(post.image)}" onerror="this.src='https://placehold.co/800x450/4f46e5/ffffff?text=Article'" alt="${escapeHtml(post.title)}" class="w-full h-full object-cover" />
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-semibold text-brand-600 dark:text-brand-400 mb-2">
+                  <span>${escapeHtml(post.category)}</span>
+                  <span class="text-slate-400 font-normal"><i class="fa-regular fa-eye mr-1"></i>${(post.views || 0).toLocaleString()}</span>
+                </div>
+                <h2 class="text-lg font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2">${escapeHtml(post.title)}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2.5 leading-relaxed">${escapeHtml(snippet)}</p>
+              </div>
+              <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                <span class="font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(post.author)}</span>
+                <span>${escapeHtml(post.date)}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function filterPublicCategory(cat) {
+      appState.publicFilterCategory = cat;
+      closePublicArticle();
+      renderPublicSite();
+    }
+
+    function openPublicArticle(postId) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+
+      // Increment live view counter
+      post.views = (Number(post.views) || 0) + 1;
+      persistAllState();
+
+      document.getElementById('public-feed-container').classList.add('hidden');
+      const reader = document.getElementById('public-article-reader');
+      reader.classList.remove('hidden');
+
+      const commentsHtml = appState.settings.allowComments
+        ? `
+          <div class="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-lg font-bold mb-4">Reader Discussion (${(post.comments || []).length})</h3>
+            <form onsubmit="handleAddPublicComment(event, '${post.id}')" class="flex flex-col sm:flex-row gap-3 mb-6">
+              <input type="text" id="comment-author-input" required placeholder="Your Name" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm sm:w-48" />
+              <input type="text" id="comment-text-input" required placeholder="Write a comment..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Post</button>
+            </form>
+            <div class="space-y-3">
+              ${(post.comments || []).map(c => `
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(c.author)}</span>
+                    <span class="text-slate-400">${escapeHtml(c.date)}</span>
+                  </div>
+                  <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(c.text)}</p>
+                </div>
+              `).join('') || '<p class="text-xs text-slate-400">Be the first to share your thoughts on this article.</p>'}
+            </div>
+          </div>
+        `
+        : '';
+
+      document.getElementById('public-article-body').innerHTML = `
+        <img src="${escapeHtml(post.image)}" onerror="this.src='https://placehold.co/1200x500/4f46e5/ffffff?text=Article'" alt="" class="w-full max-h-[420px] object-cover" />
+        <div class="p-6 sm:p-10">
+          <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-brand-600 dark:text-brand-400 mb-3">
+            <span class="px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/40">${escapeHtml(post.category)}</span>
+            <span class="text-slate-400">${escapeHtml(post.date)}</span>
+            <span class="text-slate-400">&bull; ${post.views.toLocaleString()} views</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">${escapeHtml(post.title)}</h1>
+          <p class="text-sm text-slate-500 mt-3">Published by <strong class="text-slate-800 dark:text-slate-200">${escapeHtml(post.author)}</strong></p>
+          <div class="mt-8 space-y-4 text-base leading-relaxed text-slate-700 dark:text-slate-300 prose-custom">
+            ${post.content}
+          </div>
+          <div class="mt-8 flex flex-wrap gap-2">
+            ${(post.tags || []).map(t => `<span class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300">#${escapeHtml(t)}</span>`).join('')}
+          </div>
+          ${commentsHtml}
+        </div>
+      `;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleAddPublicComment(e, postId) {
+      e.preventDefault();
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+      const author = document.getElementById('comment-author-input').value.trim();
+      const text = document.getElementById('comment-text-input').value.trim();
+      if (!post.comments) post.comments = [];
+      post.comments.push({ author, text, date: new Date().toISOString().split('T')[0] });
+      persistAllState();
+      openPublicArticle(postId);
+      showToast('Comment published!', 'success');
+    }
+
+    function closePublicArticle() {
+      document.getElementById('public-article-reader').classList.add('hidden');
+      document.getElementById('public-feed-container').classList.remove('hidden');
+    }
+
+    /**
+     * Custom Modal & Toast Helpers (Zero native alert/confirm/prompt)
+     */
+    function openCustomModal({ title, message, showInput = false, inputPlaceholder = '', confirmText = 'Confirm', isDanger = false, onConfirm }) {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+
+      const inputWrap = document.getElementById('modal-input-container');
+      const inputEl = document.getElementById('modal-input');
+      if (showInput) {
+        inputWrap.classList.remove('hidden');
+        inputEl.value = '';
+        inputEl.placeholder = inputPlaceholder;
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = confirmText;
+      confirmBtn.className = isDanger
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition';
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('modal-cancel-btn').onclick = close;
+      confirmBtn.onclick = () => {
+        const val = inputEl.value.trim();
+        close();
+        if (onConfirm) onConfirm(val);
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (showInput) setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 dark:bg-slate-800 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-slate-800 text-white border-brand-500'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-exclamation text-white',
+        info: 'fa-circle-info text-brand-400'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-lg text-xs font-semibold fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function stripHtml(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    }
+  </script>
+</body>
+</html>
